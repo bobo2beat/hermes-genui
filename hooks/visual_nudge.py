@@ -10,7 +10,7 @@ from ..core import drawn, surface
 from ..core.guide import GUIDE
 
 # Surfaces that draw blocks: the Desktop app's local chat. Telegram, the CLI and the rest show tags as text.
-DRAWING_PLATFORMS = frozenset({"local", "desktop"})
+DRAWING_PLATFORMS = frozenset({"local", "desktop", "api_server"})  # api_server: Hermes Assistant app
 
 VISUAL = re.compile(
     r"\b(dashboard|visual\w*|chart|graph|plot|compare|comparison|vs\.?|versus|itinerary|plan|trip|timeline|"

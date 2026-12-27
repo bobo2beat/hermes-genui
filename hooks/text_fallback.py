@@ -135,7 +135,7 @@ NOT_SHOWN = "(a visual that only shows in Hermes Desktop)"
 # A Markdown code fence: up to 3 spaces, then 3+ backticks or tildes, then the rest of the line (an info string).
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 # Platforms that draw the tag themselves: Hermes Desktop and its local session.
-DRAWS_BLOCKS = ("local", "desktop")
+DRAWS_BLOCKS = ("local", "desktop", "api_server")
 
 
 def _board_text(block_id: str, load) -> str:

@@ -9,7 +9,7 @@ import os
 from collections.abc import Callable
 
 # Surfaces that draw blocks: the Desktop app's local chat.
-DRAWING = frozenset({"local", "desktop"})
+DRAWING = frozenset({"local", "desktop", "api_server"})  # api_server = Hermes Assistant Android app (draws boards natively)
 MAX_SESSIONS = 500
 # Client kinds that can't draw blocks. The Hermes phone apps run sessions labelled like Desktop's ("desktop", "gui")
 # but announce themselves on each turn as kind "mobile" (#4).

@@ -12,7 +12,7 @@ from ..core.recipes import Recipe, shipped
 MAX_CHARS = 1_500
 
 # Surfaces that draw blocks: the Desktop app's local chat.
-DRAWING_PLATFORMS = frozenset({"local", "desktop"})
+DRAWING_PLATFORMS = frozenset({"local", "desktop", "api_server"})  # api_server: Hermes Assistant app draws boards
 
 
 def draw_rule(recipes: list[Recipe], guide: str = GUIDE) -> str:
