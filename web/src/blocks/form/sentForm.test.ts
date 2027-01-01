@@ -30,4 +30,14 @@ describe("sent form state", () => {
       expect(readSent(saved, form)).toBeNull();
     }
   });
+  it("keeps a saved date or time only when it is a real YYYY-MM-DD / HH:MM", () => {
+    const dated = readBlocks([{ type: "form", id: "book", fields: [
+      { id: "when", kind: "date", label: "When", value: "2027-01-05" },
+      { id: "at", kind: "time", label: "At", value: "09:30" }] }])[0] as FormBlock;
+    expect(readSent({ sent: true, values: { when: "2027-01-06", at: "10:00" } }, dated))
+      .toEqual({ when: "2027-01-06", at: "10:00" });
+    expect(readSent({ sent: true, values: { when: "2027-02-30", at: "25:00" } }, dated))
+      .toEqual({ when: "2027-01-05", at: "09:30" });
+    expect(readSent({ sent: true, values: { when: null, at: "" } }, dated)).toEqual({ when: null, at: "09:30" });
+  });
 });

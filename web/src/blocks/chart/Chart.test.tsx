@@ -65,6 +65,36 @@ describe("Chart", () => {
   });
 });
 
+describe("candlestick charts", () => {
+  it("reads candles and draws a wick and body per session, green up and red down, with x labels", () => {
+    const blocks = chart({ kind: "candlestick", title: "NVDA", unit: "$", series: [{ name: "NVDA", candles: [
+      { x: "27 Dec", o: 120, h: 124, l: 119, c: 123 },
+      { x: "30 Dec", o: 123, h: 125, l: 121, c: 121.8 }] }] });
+    expect(blocks.length).toBe(1);
+    const { container } = render(<Blocks blocks={blocks} />);
+    expect(container.querySelectorAll(".hb-candle").length).toBe(2);
+    expect(container.querySelectorAll(".hb-candle-up").length).toBe(1);
+    expect(container.querySelectorAll(".hb-candle-down").length).toBe(1);
+    expect(container.querySelectorAll(".hb-candle-wick").length).toBe(2);
+    expect(container.querySelectorAll(".hb-candle-body").length).toBe(2);
+    const labels = [...container.querySelectorAll("text.hb-chart-axis")].map((t) => t.textContent);
+    expect(labels).toEqual(["27 Dec", "30 Dec"]);
+    expect(container.textContent).toContain("NVDA");
+  });
+
+  it("drops a candle whose high/low don't cover open/close, and the chart with fewer than 2 left", () => {
+    const r = readBlocksNoted([{ type: "chart", kind: "candlestick", series: [{ candles: [
+      { x: "A", o: 10, h: 12, l: 9, c: 11 },
+      { x: "B", o: 10, h: 9, l: 8, c: 9 },
+      { x: "C", o: 10, h: 12, l: 9, c: 11 }] }] }]);
+    expect((r.blocks[0] as any).spec.x).toEqual(["A", "C"]);
+    expect(r.dropped).toEqual([{ path: "0.series.0.candles.1", why: "a candle's high and low must cover its open and close" }]);
+    const none = readBlocksNoted([{ type: "chart", kind: "candlestick", series: [{ candles: [{ x: "A", o: 10, h: 12, l: 9, c: 11 }] }] }]);
+    expect(none.blocks).toEqual([]);
+    expect(none.dropped).toEqual([{ path: "0", why: "candlestick needs at least 2 candles" }]);
+  });
+});
+
 describe("bar charts", () => {
   const twoSeries = () => chart({ kind: "bar", x: ["Q1", "Q2", "Q3", "Q4"], unit: "$M",
     series: [{ name: "Revenue", data: [182, 190, 201, 215] }, { name: "Profit", data: [20, 24, 22, 30] }] });

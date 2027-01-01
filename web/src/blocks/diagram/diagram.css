@@ -1,0 +1,18 @@
+/* diagram: Mermaid SVG scaled to the card; the source in a pre when it can't render. */
+.hb-diagram { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.hb-diagram-svg { overflow-x: auto; }
+.hb-diagram-svg svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.hb-diagram-fallback {
+  margin: 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border-radius: 10px;
+  background: var(--hb-well);
+  color: var(--hb-ink-2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre;
+}
+.hb-diagram-loading { opacity: 0.7; }
+.hb-diagram-caption { font-size: 12px; line-height: 16px; color: var(--hb-muted); }

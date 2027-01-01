@@ -4,6 +4,8 @@
 import tokens from "./tokens.css";
 import shared from "./shared.css";
 import blockTag from "../host/blockTag.css";
+import leaflet from "leaflet/dist/leaflet.css";
+import katex from "katex/dist/katex.min.css";
 import atoms from "../blocks/atoms/atoms.css";
 import source from "../blocks/source/source.css";
 import callout from "../blocks/callout/callout.css";
@@ -33,12 +35,18 @@ import prepared from "../blocks/prepared/prepared.css";
 import calendar from "../blocks/calendar/calendar.css";
 import upnext from "../blocks/upnext/upnext.css";
 import weather from "../blocks/weather/weather.css";
+import map from "../blocks/map/map.css";
+import media from "../blocks/media/media.css";
+import diagram from "../blocks/diagram/diagram.css";
+import kanban from "../blocks/kanban/kanban.css";
+import carousel from "../blocks/carousel/carousel.css";
+import math from "../blocks/math/math.css";
 import dashboard from "../live/dashboard.css";
 
 export const STYLE_PARTS = [
-  tokens, shared, blockTag, atoms, source, callout, kpis, timeline, layout, chart, images, table, list, heatmap, flip,
+  tokens, shared, blockTag, leaflet, katex, atoms, source, callout, kpis, timeline, layout, chart, images, table, list, heatmap, flip,
   flow, steps, layers, progress, streak, actions, tiles, checklist, calculator, simulate, form, briefing, tracker,
-  prepared, calendar, upnext, weather, dashboard,
+  prepared, calendar, upnext, weather, map, media, diagram, kanban, carousel, math, dashboard,
 ];
 
 export default STYLE_PARTS.join("\n");

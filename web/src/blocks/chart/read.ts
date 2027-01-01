@@ -1,15 +1,17 @@
 import { chartKind, isOnRightScale, kindToDraw, maxSeries, pieSlices, scatterPoints, waterfallBars,
-  type ChartKind, type ChartPoint, type ChartSeries, type ChartSpan, type ChartSpec } from "./chartData";
+  type Candle, type ChartKind, type ChartPoint, type ChartSeries, type ChartSpan, type ChartSpec } from "./chartData";
 import { clean, keepFirst, num, str, type Trail } from "../../core/fields";
 
 export type ChartBlock = { type: "chart"; spec: ChartSpec };
 
 // A scatter keeps up to 200 points a series: a longer list is a table, not a picture.
 const SCATTER_POINTS = 200;
+// A candlestick chart is one series of 2-120 candles.
+const MIN_CANDLES = 2, MAX_CANDLES = 120;
 
 /**
- * chart: `kind` is line, bar, area, stacked, hbar, combo, pie, donut, scatter, waterfall, histogram or range; any
- * other kind, or none, draws a line.
+ * chart: `kind` is line, bar, area, stacked, hbar, combo, pie, donut, scatter, waterfall, histogram, range or
+ * candlestick; any other kind, or none, draws a line.
  * Up to 3 series (stacked and area 6, scatter 2, waterfall 1, histogram 1, range 1); a value that isn't a number is a
  * gap (null).
  * Pie and donut: x names the slices and the first series holds their values; zero, negative and missing values are
@@ -47,9 +49,46 @@ const SCATTER_POINTS = 200;
 export function readChart(raw: any, here: Trail): ChartBlock | null {
   const type = chartKind(raw?.kind);
   const points = type === "scatter" || type === "waterfall";
-  const spec = points ? readPoints(raw, type, here) : readSpec(raw);
-  if (!spec) return points ? null : here.drop("chart needs x labels and at least one series");  // readPoints said why
+  const spec = type === "candlestick" ? readCandles(raw, here) : points ? readPoints(raw, type, here) : readSpec(raw);
+  if (!spec) return points || type === "candlestick" ? null : here.drop("chart needs x labels and at least one series");
   return { type: "chart", spec };
+}
+
+/**
+ * A candlestick chart: exactly one series, whose `candles` are {x, o, h, l, c} objects (2-120 kept). A candle needs
+ * numbers for all four prices, and high must cover open and close (low under both); a candle that doesn't fit, or
+ * lacks a number, is dropped with a note. `series[].data` is not read for this kind.
+ *   {type: "chart", kind: "candlestick", series: [{name: "NVDA", candles: [
+ *     {x: "27 Dec", o: 120, h: 124, l: 119, c: 123}, {x: "30 Dec", o: 123, h: 125, l: 121, c: 122}]}]}
+ *   → spec {type: "candlestick", x: ["27 Dec", "30 Dec"], series: [{name: "NVDA", data: [123, 122], candles: [...]}]}
+ * Dropped: no series, or fewer than 2 usable candles.
+ */
+function readCandles(d: any, here: Trail): ChartSpec | null {
+  const rawSeries = Array.isArray(d.series) ? d.series : [];
+  if (!rawSeries.length) return here.drop("candlestick needs series with candles");
+  const keptSeries = keepFirst(rawSeries, maxSeries("candlestick"), here, "candlestick series");
+  const s: any = keptSeries[0] && typeof keptSeries[0] === "object" ? keptSeries[0] : {};
+  const raw = Array.isArray(s.candles) ? s.candles : [];
+  const candles: Candle[] = [];
+  raw.forEach((c: any, i: number) => {
+    const candle = readCandle(c, i, here.at(`series.0.candles.${i}`));
+    if (candle) candles.push(candle);
+  });
+  const shown = keepFirst(candles, MAX_CANDLES, here, "candles");
+  if (shown.length < MIN_CANDLES) return here.drop("candlestick needs at least 2 candles");
+  const x = shown.map((c) => c.x);
+  const series: ChartSeries = { name: typeof s.name === "string" ? s.name : undefined,
+    data: shown.map((c) => c.c), candles: shown };
+  return specOf(d, "candlestick", x, [series], d.unit);
+}
+
+/** One candle: its label (the index when none was written), and its four numbers with high/low covering open/close. */
+function readCandle(raw: any, i: number, here: Trail): Candle | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return here.drop("a candle is an object with x, o, h, l and c");
+  const o = num(raw.o), h = num(raw.h), l = num(raw.l), c = num(raw.c);
+  if (o === null || h === null || l === null || c === null) return here.drop("a candle needs numbers for o, h, l and c");
+  if (h < Math.max(o, c) || l > Math.min(o, c)) return here.drop("a candle's high and low must cover its open and close");
+  return { x: str(raw.x, 40) ?? `#${i + 1}`, o, h, l, c };
 }
 
 /** A written caption as one line, trimmed and capped before it reaches the card (a cut one ends with "…");

@@ -488,10 +488,10 @@ FORM = {"type": "form", "id": "trip", "title": "Weekend", "fields": [
 def test_form_needs_fields_it_can_draw():
     assert check_blocks([FORM]) == []
     assert check_blocks([{**FORM, "fields": []}]) == ["0: form needs 1-12 fields"]
-    bad = [{"id": "a", "kind": "date"}, {"kind": "text"}, {"id": "r", "kind": "radio", "options": []},
+    bad = [{"id": "a", "kind": "colour"}, {"kind": "text"}, {"id": "r", "kind": "radio", "options": []},
            {"id": "s", "kind": "slider", "min": 5, "max": 5}, {"id": "t", "kind": "text"}, {"id": "t", "kind": "text"}]
     assert check_blocks([{**FORM, "fields": bad}]) == [
-        '0.fields.0: field kind "date" isn\'t one of select, radio, checkbox, slider, text',
+        '0.fields.0: field kind "colour" isn\'t one of select, radio, checkbox, slider, text, date, time',
         "0.fields.1: field needs an id",
         "0.fields.2: radio needs options",
         "0.fields.3: slider needs min below max",

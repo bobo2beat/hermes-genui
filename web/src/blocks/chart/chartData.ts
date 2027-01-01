@@ -5,7 +5,7 @@ import { usesLakhCrore } from "../../lib/locale";
 
 /** Every kind the chart block draws. */
 export const CHART_KINDS = ["line", "bar", "area", "stacked", "hbar", "combo", "pie", "donut",
-  "scatter", "waterfall", "histogram", "range"] as const;
+  "scatter", "waterfall", "histogram", "range", "candlestick"] as const;
 export type ChartKind = (typeof CHART_KINDS)[number];
 
 /** One point of a scatter, or one bar of a waterfall: a scatter reads x and y, a waterfall reads value and total. */
@@ -25,12 +25,16 @@ export type ChartPoint = {
 /** A range chart's window at one x: its bottom, its top, and the optional dot; each may be unknown (null). */
 export type ChartSpan = { low: number | null; high: number | null; now: number | null };
 
+/** One candlestick: its x label, open, high, low and close (high covers open and close, low is under both). */
+export type Candle = { x: string; o: number; h: number; l: number; c: number };
+
 /** One series: its values (null for a gap), and for a combo's line its own unit and whether it has the right scale.
  *  Scatter and waterfall series carry points instead (their data is empty); a range series carries its windows in
  *  `span`, its `data` holding each window's middle, or the dot when the window is unknown, so the scale, the layout
- *  and the pick read it like any other column. */
+ *  and the pick read it like any other column. A candlestick series carries `candles` (its data holds the closes,
+ *  for the label and scale helpers). */
 export type ChartSeries = { name?: string; data: (number | null)[]; unit?: string; right?: boolean;
-  points?: ChartPoint[]; span?: ChartSpan[] };
+  points?: ChartPoint[]; span?: ChartSpan[]; candles?: Candle[] };
 
 /** A chart ready to draw (readChart in chart.ts makes one). */
 export type ChartSpec = {
@@ -52,7 +56,8 @@ export type ChartSpec = {
 
 // Other names models use for the same kinds, written without spaces, dashes or underscores.
 const KIND_ALIASES: Record<string, ChartKind> = { doughnut: "donut", stackedbar: "stacked", horizontalbar: "hbar", barh: "hbar",
-  hist: "histogram", rangebar: "range", floatingbar: "range" };
+  hist: "histogram", rangebar: "range", floatingbar: "range", candles: "candlestick", candlesticks: "candlestick",
+  ohlc: "candlestick" };
 
 /** The kind to draw for the name the model wrote: a known name (any case) or an alias is that kind, anything else is a
  *  line. "pie" -> pie; "Donut" -> donut; "stacked_bar" -> stacked; "hist" -> histogram; "scatter" -> scatter;
@@ -71,7 +76,7 @@ export function chartKind(name: unknown): ChartKind {
 export function maxSeries(kind: ChartKind): number {
   if (kind === "stacked" || kind === "area") return 6;
   if (kind === "scatter") return 2;
-  if (kind === "waterfall" || kind === "histogram" || kind === "range") return 1;
+  if (kind === "waterfall" || kind === "histogram" || kind === "range" || kind === "candlestick") return 1;
   return 3;
 }
 

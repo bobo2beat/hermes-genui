@@ -15,6 +15,7 @@ import { HBarChart } from "./HBarChart";
 import { PieChart } from "./PieChart";
 import { ScatterChart } from "./ScatterChart";
 import { WaterfallChart } from "./WaterfallChart";
+import { CandlestickChart } from "./CandlestickChart";
 
 const WIDE_FROM = 60;  // a line with this many points may be drawn wider than the usual cap
 
@@ -24,6 +25,7 @@ export function Chart({ spec }: { spec: ChartSpec }) {
   if (spec.type === "pie" || spec.type === "donut") return <PieChart spec={spec} />;
   if (spec.type === "scatter") return <ScatterChart spec={spec} />;
   if (spec.type === "waterfall") return <WaterfallChart spec={spec} />;
+  if (spec.type === "candlestick") return <CandlestickChart spec={spec} />;
   if (kindToDraw(spec) === "hbar") return <HBarChart spec={spec} />;
   return <XYChart spec={spec} />;
 }

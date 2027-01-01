@@ -10,6 +10,9 @@ describe("chart reading", () => {
     expect(chartKind("scatter")).toBe("scatter");
     expect(chartKind("Waterfall")).toBe("waterfall");
     expect(chartKind("ridge")).toBe("line");
+    expect(chartKind("candlestick")).toBe("candlestick");
+    expect(chartKind("Candles")).toBe("candlestick");
+    expect(maxSeries("candlestick")).toBe(1);
     expect(chartKind(undefined)).toBe("line");
   });
   it("keeps positive pie slices and merges past 8 into Other", () => {

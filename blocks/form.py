@@ -1,10 +1,13 @@
 """form: a small form the user fills in and sends; the answers go back as one message."""
 
 import re
+from datetime import date
 
 from .common import first_of, has_text, is_number, safe_text, with_unit
 
-FIELD_KINDS = ("select", "radio", "checkbox", "slider", "text")
+FIELD_KINDS = ("select", "radio", "checkbox", "slider", "text", "date", "time")
+# A date field's value is a real day in YYYY-MM-DD, a time field's an HH:MM on the 24-hour clock.
+TIME_VALUE = re.compile(r"^(?:[01]?\d|2[0-3]):[0-5]\d$", re.ASCII)
 # A field's id is a key in the answers the web side keeps (a plain object), so it is a short plain word, and never one
 # of the names every JavaScript object already has.
 FIELD_ID = r"^[A-Za-z_][\w-]{0,39}$"
@@ -59,7 +62,29 @@ def _field_problem(field: object, seen: set[str]) -> str | None:
         high = field.get("max") if is_number(field.get("max")) else 100
         if high <= low:
             return "slider needs min below max"
+    if kind in ("date", "time"):
+        value = field.get("value")
+        if value not in (None, ""):
+            if kind == "date" and not _date_ok(value):
+                return "date value is YYYY-MM-DD"
+            if kind == "time" and not _time_ok(value):
+                return "time value is HH:MM (24h)"
     return _extras_problem(field, kind)
+
+
+def _date_ok(value: object) -> bool:
+    """A real day written YYYY-MM-DD: "2027-01-05" → True;  "2027-02-30" → False;  "5 Jan" → False."""
+    if not isinstance(value, str) or len(value) != 10:
+        return False
+    try:
+        return date.fromisoformat(value) is not None
+    except ValueError:
+        return False
+
+
+def _time_ok(value: object) -> bool:
+    """A 24-hour HH:MM: "09:30" → True;  "25:00" → False;  "9am" → False."""
+    return isinstance(value, str) and TIME_VALUE.fullmatch(value) is not None
 
 
 def _short_text(value: object, limit: int) -> bool:
@@ -113,8 +138,11 @@ def _option_text(option: object) -> str:
 def _chosen(field: dict, options: list) -> str:
     """A field's prefilled value as words: the label of the option it names, else the value itself.
     value "easy" with option {"value": "easy", "label": "Easy"} → "Easy";  value "Hills" → "Hills";  ["a", "b"] → "a, b"
+    A date or time field prints its raw value: "09:30" → "09:30";  absent → "".
     """
     value = field.get("value")
+    if field.get("kind") in ("date", "time"):
+        return safe_text(value, 60)
     for option in options:
         if isinstance(option, dict) and not isinstance(value, list) and option.get("value") == value:
             return _choice(option)

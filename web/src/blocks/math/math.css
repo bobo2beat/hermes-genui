@@ -1,0 +1,19 @@
+/* math: a KaTeX formula. Colour comes from the host theme (inherited ink); a block formula is centred, an inline
+   one hugs its formula. The source fallback uses the same pre styling as a diagram's. */
+.hb-math { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 12px 14px; }
+.hb-math-display .hb-math-body { overflow-x: auto; padding: 2px 0; text-align: center; }
+.hb-math-inline .hb-math-body { display: inline-block; max-width: 100%; overflow-x: auto; }
+.hb-math-body .katex { color: var(--hb-ink); font-size: 1.08em; }
+.hb-math-body .katex-display { margin: 0.25em 0; }
+.hb-math-caption { font-size: 12px; line-height: 16px; color: var(--hb-muted); }
+.hb-math-fallback {
+  margin: 0;
+  padding: 8px 10px;
+  overflow-x: auto;
+  border-radius: 10px;
+  background: var(--hb-well);
+  color: var(--hb-ink-2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+}

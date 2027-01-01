@@ -90,6 +90,41 @@ describe("form extras on screen", () => {
   });
 });
 
+describe("form date and time on screen", () => {
+  const book = { type: "form", id: "book", title: "Book", fields: [
+    { id: "when", kind: "date", label: "When", value: "2027-01-05", required: true },
+    { id: "at", kind: "time", label: "At", value: "09:30" }] };
+  const send = () => screen.getByRole("button", { name: "Send" }) as HTMLButtonElement;
+
+  it("writes the raw date and time values in the message, and (none) when empty", () => {
+    const form = readBlocks([book])[0] as FormBlock;
+    expect(answerMessage(form, startingValues(form))).toBe("Form: Book (book)\nWhen: 2027-01-05\nAt: 09:30");
+    expect(answerMessage(form, { when: "", at: null })).toBe("Form: Book (book)\nWhen: (none)\nAt: (none)");
+  });
+
+  it("draws date and time inputs, prefilled, and sends what the user picked", () => {
+    const { send: sent, container } = draw([book]);
+    const date = container.querySelector("input[type=date]") as HTMLInputElement;
+    const time = container.querySelector("input[type=time]") as HTMLInputElement;
+    expect(date.value).toBe("2027-01-05");
+    expect(time.value).toBe("09:30");
+    fireEvent.change(date, { target: { value: "2027-01-06" } });
+    fireEvent.change(time, { target: { value: "10:00" } });
+    expect(send().disabled).toBe(false);
+    fireEvent.click(send());
+    expect(sent).toHaveBeenCalledWith("Form: Book (book)\nWhen: 2027-01-06\nAt: 10:00");
+  });
+
+  it("keeps Send off while a required date is empty", () => {
+    draw([{ type: "form", id: "f", fields: [{ id: "when", kind: "date", label: "When", required: true }] }]);
+    const date = document.querySelector("input[type=date]") as HTMLInputElement;
+    expect(date.value).toBe("");
+    expect(send().disabled).toBe(true);
+    fireEvent.change(date, { target: { value: "2027-01-05" } });
+    expect(send().disabled).toBe(false);
+  });
+});
+
 describe("form sent state", () => {
   const trip = { type: "form", id: "trip", title: "Weekend", fields: [
     { id: "pace", kind: "radio", label: "Pace", value: "Easy", options: ["Easy", "Packed"] },

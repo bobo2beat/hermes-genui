@@ -1,13 +1,14 @@
-"""chart: line, bar, area, stacked, hbar, combo, pie, donut, scatter, waterfall, histogram or range."""
+"""chart: line, bar, area, stacked, hbar, combo, pie, donut, scatter, waterfall, histogram, range or candlestick."""
 
 import re
 
-from .common import change_chip, fmt_num, is_number, safe_text, short_text
+from .common import change_chip, fmt_num, is_number, md_table, safe_text, short_text, table_cell
 
 CHART_KINDS = ("line", "bar", "area", "stacked", "hbar", "combo", "pie", "donut",
-               "scatter", "waterfall", "histogram", "range")
+               "scatter", "waterfall", "histogram", "range", "candlestick")
 KIND_ALIASES = {"doughnut": "donut", "stackedbar": "stacked", "horizontalbar": "hbar", "barh": "hbar",
-                "hist": "histogram", "rangebar": "range", "floatingbar": "range"}
+                "hist": "histogram", "rangebar": "range", "floatingbar": "range",
+                "candles": "candlestick", "ohlc": "candlestick"}
 SCATTER_POINTS = 200   # a scatter series's cap, the same one the web reader keeps
 MAX_LABEL = 40         # a point's name, as the web reader keeps it
 
@@ -107,6 +108,8 @@ def check_chart(block: dict, path: str) -> list[tuple[str, str]]:
         return _check_scatter(block, path)
     if kind == "waterfall":
         return _check_waterfall(block, path)
+    if kind == "candlestick":
+        return _check_candlestick(block, path)
     if kind == "range":
         x, series, point_problems = _range_points(block, x, series, path)
         if point_problems:
@@ -270,6 +273,46 @@ def _check_window(series: dict, i: int, count: int, path: str) -> list[tuple[str
         elif not all(v is None or is_number(v) for v in now):
             problems.append((f"{path}.now", "now must be numbers (null for none)"))
     return problems
+
+
+def _check_candlestick(block: dict, path: str) -> list[tuple[str, str]]:
+    """One series of 2-120 candles, each {x, o, h, l, c}: an x label and four numbers, the high at or above the open
+    and close and the low at or below them.
+
+    series = [{"candles": [{"x": "27 Dec", "o": 120, "h": 124, "l": 119, "c": 123}]}] → []
+    a candle with h < c → [("0.series.0.candles.0", "candle high must be at or above open and close")]
+    two series → [("0", "a candlestick chart takes 1 series")]
+    """
+    series = block.get("series")
+    if not isinstance(series, list) or not series:
+        return [(path, "candlestick needs 1 series with candles")]
+    if len(series) > 1:
+        return [(path, "a candlestick chart takes 1 series")]
+    where = f"{path}.series.0"
+    candles = series[0].get("candles") if isinstance(series[0], dict) else None
+    if not isinstance(candles, list) or not 2 <= len(candles) <= 120:
+        return [(where, "candles needs 2-120 candles, each {x, o, h, l, c}")]
+    problems: list[tuple[str, str]] = []
+    for j, candle in enumerate(candles):
+        at = f"{where}.candles.{j}"
+        if not isinstance(candle, dict):
+            problems.append((at, "candle is not an object"))
+            continue
+        label = candle.get("x")
+        if not (isinstance(label, str) and label.strip() and short_text(label, MAX_LABEL)):
+            problems.append((at, f"candle x is a label of at most {MAX_LABEL} characters"))
+            continue
+        if not all(is_number(candle.get(k)) for k in ("o", "h", "l", "c")):
+            problems.append((at, "candle needs numeric o, h, l and c"))
+            continue
+        o, h, low, c = (candle[k] for k in ("o", "h", "l", "c"))
+        if h < o or h < c:
+            problems.append((at, "candle high must be at or above open and close"))
+        elif low > o or low > c:
+            problems.append((at, "candle low must be at or below open and close"))
+    if problems:
+        return problems
+    return _check_tone(block, "candlestick", 1, path) + _check_controls(block, "candlestick", path)
 
 
 def _check_tone(block: dict, kind: str, series_count: int, path: str) -> list[tuple[str, str]]:
@@ -471,6 +514,37 @@ def _windows_line(x: list, series: dict) -> str:
     return "; ".join(parts)
 
 
+def _candle_rows(series: dict) -> list[list[str]]:
+    """The candles that carry an x and four numbers, one table row each, in order (at most 120)."""
+    candles = series.get("candles") if isinstance(series.get("candles"), list) else []
+    rows = []
+    for candle in candles[:120]:
+        if not isinstance(candle, dict) or not all(is_number(candle.get(k)) for k in ("o", "h", "l", "c")):
+            continue
+        rows.append([table_cell(candle.get("x"))] + [table_cell(candle[k]) for k in ("o", "h", "l", "c")])
+    return rows
+
+
+def _text_candlestick(block: dict) -> str:
+    """A candlestick chart as a Markdown table: **NVDA** ($) then | x | open | high | low | close |.
+
+    → "**NVDA** ($)\\n| x | open | high | low | close |\\n| --- | --- | --- | --- | --- |\\n
+      | 27 Dec | 120 | 124 | 119 | 123 |"
+    """
+    series = [s for s in block.get("series", []) if isinstance(s, dict)]
+    if not series:
+        return ""
+    rows = _candle_rows(series[0])
+    if not rows:
+        return ""
+    title = safe_text(block.get("title"), 80)
+    unit = safe_text(block.get("unit"), 20)
+    head = f"**{title or 'Chart'}**" + (f" ({unit})" if unit else "")
+    lines = [head, *md_table(["x", "open", "high", "low", "close"], rows)]
+    caveat = safe_text(block.get("caveat"), 120)
+    return "\n".join(lines + ([f"_{caveat}_"] if caveat else []))
+
+
 def text_chart(block: dict) -> str:
     """The title (and unit), then each series first → last, a histogram's bins and counts, a range's windows, a
     scatter's ranges and highest point, a bridge's steps, or a pie's top slices. A written caveat becomes a second
@@ -491,6 +565,8 @@ def text_chart(block: dict) -> str:
             for s in series
         ]
     kind = chart_kind(block.get("kind"))
+    if kind == "candlestick":
+        return _text_candlestick(block)
     if kind in ("scatter", "waterfall", "range") and isinstance(block.get("points"), list):
         first = series[0] if series and isinstance(series[0], dict) else {}
         has_points = isinstance(first.get("points"), list)

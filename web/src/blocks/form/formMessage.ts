@@ -38,13 +38,15 @@ export function canSend(form: FormBlock, values: FormValues, sent: boolean): boo
 }
 
 /** A field's answer as words, "" when blank: an option's label for its value, ticked boxes joined by ", ", a slider
- *  with its unit, text as typed (its lines joined by " / ", so the answer stays on one line).
+ *  with its unit, text as typed (its lines joined by " / ", so the answer stays on one line), a date or time as
+ *  written ("2027-01-05", "09:30").
  *  radio "t" with option {value: "t", label: "Thin"} → "Thin";  checkbox ["Music", "Food stops"] → "Music, Food stops";
- *  slider 12 with unit "k" → "12 k";  text "Asha\nRavi" → "Asha / Ravi";  text "  " → "" */
+ *  slider 12 with unit "k" → "12 k";  text "Asha\nRavi" → "Asha / Ravi";  text "  " → "";  date "2027-01-05" → "2027-01-05" */
 export function answerWords(field: FormField, value: FormValue | undefined): string {
   if (!hasValue(value ?? null)) return "";
   if (field.kind === "slider") return formatWithUnit(value as number, field.unit);
   if (field.kind === "text") return String(value).trim().split(/\s*\n\s*/).join(" / ");
+  if (field.kind === "date" || field.kind === "time") return String(value).trim();
   const labelOf = (v: string) => field.options.find((o) => o.value === v)?.label ?? v;
   if (field.kind === "checkbox") return (value as string[]).map(labelOf).join(", ");
   return labelOf(String(value));

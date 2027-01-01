@@ -58,17 +58,17 @@ describe("form", () => {
   });
   it("drops a field with an unknown kind, no id or a repeated id, and the form with none left", () => {
     const r = one({ type: "form", id: "f", fields: [
-      { id: "a", kind: "date", label: "When" }, { kind: "text", label: "No id" }, { id: "b", kind: "text", label: "B" },
+      { id: "a", kind: "colour", label: "Colour" }, { kind: "text", label: "No id" }, { id: "b", kind: "text", label: "B" },
       { id: "b", kind: "text", label: "B again" }, { id: "c", kind: "radio", label: "C", options: [] },
     ] });
     expect((r.blocks[0] as any).fields.map((f: any) => f.id)).toEqual(["b"]);
     expect(r.dropped).toEqual([
-      { path: "0.fields.0", why: 'field kind "date" isn\'t one of select, radio, checkbox, text, slider' },
+      { path: "0.fields.0", why: 'field kind "colour" isn\'t one of select, radio, checkbox, text, slider, date, time' },
       { path: "0.fields.1", why: "field needs an id" },
       { path: "0.fields.3", why: 'field id "b" is used twice' },
       { path: "0.fields.4", why: "radio needs options" },
     ]);
-    expect(one({ type: "form", id: "f", fields: [{ id: "a", kind: "date" }] }).blocks).toEqual([]);
+    expect(one({ type: "form", id: "f", fields: [{ id: "a", kind: "colour" }] }).blocks).toEqual([]);
   });
   it("keeps 12 fields, and cuts a long label at a word", () => {
     const many = Array.from({ length: 15 }, (_, i) => ({ id: `f${i}`, kind: "text", label: `Field ${i}` }));
@@ -120,6 +120,27 @@ describe("form extras", () => {
     const r = readBlocksNoted([{ type: "text", text: "Hi" }, { type: "section", title: "Ask", children: [
       { type: "form", id: "f", fields: [{ id: "a", kind: "text" }] }] }]);
     expect(((r.blocks[1] as any).children[0]).path).toBe("1.children.0");
+  });
+});
+
+describe("form date and time fields", () => {
+  it("reads date and time fields with valid prefilled values and no options", () => {
+    const r = one({ type: "form", id: "book", fields: [
+      { id: "when", kind: "date", label: "When", value: "2027-01-05", required: true },
+      { id: "at", type: "time", label: "At", value: "09:30" }] });
+    expect(r.dropped).toEqual([]);
+    expect(r.blocks).toEqual([{ type: "form", id: "book", submit: "Send", path: "0", fields: [
+      { id: "when", kind: "date", label: "When", required: true, value: "2027-01-05" },
+      { id: "at", kind: "time", label: "At", required: false, value: "09:30" }] }]);
+  });
+  it("leaves off a prefilled value that isn't a real date or a 24h time", () => {
+    const fields = (one({ type: "form", id: "f", fields: [
+      { id: "a", kind: "date", label: "A", value: "05/01/2027" },
+      { id: "b", kind: "date", label: "B", value: "2027-02-30" },
+      { id: "c", kind: "time", label: "C", value: "25:00" },
+      { id: "d", kind: "time", label: "D", value: "9:30" }] }).blocks[0] as any).fields;
+    expect(fields.map((f: any) => f.value)).toEqual([undefined, undefined, undefined, undefined]);
+    expect(fields.map((f: any) => f.kind)).toEqual(["date", "date", "time", "time"]);
   });
 });
 

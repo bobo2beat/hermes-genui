@@ -40,8 +40,20 @@ import { readTabs, type TabsBlock } from "./blocks/layout/readTabs";
 import { Tabs } from "./blocks/layout/Tabs";
 import { List } from "./blocks/list/List";
 import { Layers } from "./blocks/layers/Layers";
+import { Kanban } from "./blocks/kanban/Kanban";
+import { readKanban, type KanbanBlock } from "./blocks/kanban/read";
 import { readLayers, type LayersBlock } from "./blocks/layers/read";
 import { readList, type ListBlock } from "./blocks/list/read";
+import { GeoMap } from "./blocks/map/GeoMap";
+import { readMap, type MapBlock } from "./blocks/map/read";
+import { Formula } from "./blocks/math/Formula";
+import { readMath, type MathBlock } from "./blocks/math/read";
+import { Media } from "./blocks/media/Media";
+import { readMedia, type MediaBlock } from "./blocks/media/read";
+import { Diagram } from "./blocks/diagram/Diagram";
+import { readDiagram, type DiagramBlock } from "./blocks/diagram/read";
+import { Carousel } from "./blocks/carousel/Carousel";
+import { readCarousel, type CarouselBlock } from "./blocks/carousel/read";
 import { Progress } from "./blocks/progress/Progress";
 import { readProgress, type ProgressBlock } from "./blocks/progress/read";
 import { readSimulate, type SimulateBlock } from "./blocks/simulate/read";
@@ -72,7 +84,8 @@ export type Block =
   | ListBlock | ProgressBlock | StreakBlock | HeatmapBlock | FlipBlock | FlowBlock | StepsBlock | LayersBlock
   | ActionsBlock | TilesBlock | ChecklistBlock | CalendarBlock | UpNextBlock | WeatherBlock | CalculatorBlock | SimulateBlock | FormBlock
   | HeadingBlock | TextBlock | StatBlock | DividerBlock | BadgeBlock | ButtonBlock | LinkBlock | ImageBlock | BarBlock
-  | ContainerBlock | TabsBlock | BriefingBlock | TrackerBlock | PreparedBlock;
+  | ContainerBlock | TabsBlock | BriefingBlock | TrackerBlock | PreparedBlock
+  | MapBlock | MediaBlock | DiagramBlock | KanbanBlock | CarouselBlock | MathBlock;
 
 /** The Today page's own blocks: drawn from the plugin's data, never offered to the model (not in the catalog). */
 export const PAGE_KINDS = ["briefing", "tracker", "prepared"] as const;
@@ -117,6 +130,12 @@ export const REGISTRY: Registry = {
   calculator: { read: readCalculator, Component: ({ block }) => <Calculator {...block} /> },
   simulate: { read: readSimulate, Component: ({ block }) => <Simulate {...block} /> },
   form: { read: readForm, Component: ({ block }) => <Form {...block} /> },
+  map: { read: readMap, Component: ({ block }) => <GeoMap {...block} /> },
+  media: { read: readMedia, Component: ({ block }) => <Media {...block} /> },
+  diagram: { read: readDiagram, Component: ({ block }) => <Diagram {...block} /> },
+  kanban: { read: readKanban, Component: ({ block }) => <Kanban {...block} /> },
+  carousel: { read: readCarousel, Component: ({ block }) => <Carousel {...block} /> },
+  math: { read: readMath, Component: ({ block }) => <Formula {...block} /> },
   row: { read: readContainer, Component: ({ block, draw }) => <Row kinds={block.children.map((c) => c.type)}>{draw(block.children)}</Row> },
   section: { read: readContainer, Component: ({ block, draw }) => <Section title={block.title} collapsed={block.collapsed}>{draw(block.children)}</Section> },
   grid: { read: readContainer, Component: ({ block, draw }) => <Grid>{draw(block.children)}</Grid> },

@@ -1,0 +1,6 @@
+/* media: a native audio or video player, width capped and corners rounded. */
+.hb-media { display: flex; flex-direction: column; gap: 8px; max-width: 560px; }
+.hb-media-player { display: block; width: 100%; max-width: 100%; border-radius: 12px; background: var(--hb-well); }
+.hb-media-audio { height: 44px; max-width: 460px; border-radius: 999px; }
+.hb-media-video { max-height: 360px; aspect-ratio: 16 / 9; object-fit: contain; }
+.hb-media-caption { font-size: 12px; line-height: 16px; color: var(--hb-muted); }

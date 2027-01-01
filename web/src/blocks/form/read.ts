@@ -11,7 +11,10 @@ export type CheckboxField = FieldBase & { kind: "checkbox"; options: FormOption[
 export type TextField = FieldBase & { kind: "text"; placeholder?: string; multiline: boolean; value?: string };
 /** ends: the words under the slider's left and right ends, ["Shoestring", "Splurge"]. */
 export type SliderField = FieldBase & { kind: "slider"; min: number; max: number; step: number; value: number; unit?: string; ends?: [string, string] };
-export type FormField = ChoiceField | CheckboxField | TextField | SliderField;
+/** date: value is YYYY-MM-DD; time: value is 24h HH:MM. Both are optional and have no options list. */
+export type DateField = FieldBase & { kind: "date"; value?: string };
+export type TimeField = FieldBase & { kind: "time"; value?: string };
+export type FormField = ChoiceField | CheckboxField | TextField | SliderField | DateField | TimeField;
 /** path: where the form sits in the stored board ("0", "1.children.2"): its sent state is saved under that key. */
 export type FormBlock = { type: "form"; id: string; title?: string; submit: string; fields: FormField[]; path: string };
 
@@ -25,7 +28,22 @@ const GROUP = 40;
 const END = 20;
 const PLACEHOLDER = 60;
 export const TEXT_VALUE = 500;
-const KINDS = ["select", "radio", "checkbox", "text", "slider"] as const;
+const KINDS = ["select", "radio", "checkbox", "text", "slider", "date", "time"] as const;
+// A date field's value is YYYY-MM-DD and a real calendar day; a time field's is 24h HH:MM (blocks/form.py checks the
+// same shapes).
+export const DATE_VALUE = /^\d{4}-\d{2}-\d{2}$/;
+export const TIME_VALUE = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** Whether a date answer is YYYY-MM-DD and a day that exists. "2027-01-05" → true; "2027-02-30" → false */
+export function validDateValue(value: string): boolean {
+  if (!DATE_VALUE.test(value)) return false;
+  const [y, m, d] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+}
+/** Whether a time answer is 24h HH:MM. "09:30" → true; "24:00" → false */
+export function validTimeValue(value: string): boolean {
+  return TIME_VALUE.test(value);
+}
 // A field's id is a key in the answers (a plain object), so it is a short plain word, and never one of the names every
 // object already has. The Python checker (blocks/form.py) applies the same rule.
 const FIELD_ID = /^[A-Za-z_][\w-]{0,39}$/;
@@ -36,13 +54,15 @@ const KIND_NAMES: Record<string, Kind> = {
   select: "select", dropdown: "select", radio: "radio", choice: "radio",
   checkbox: "checkbox", checkboxes: "checkbox", multi: "checkbox", multiselect: "checkbox",
   text: "text", input: "text", textarea: "text", slider: "slider", range: "slider",
+  date: "date", time: "time",
 };
 
 /**
  * form: id (missing: from the title, else "form-1"), title, submit (the button's words, default "Send") and fields, up
  * to 12: {id, kind (also `type`), label, value (the model's best guess), group (a heading shared by the fields after
  * it; also `section`), required}. Kinds: select (also `dropdown`), radio, checkbox (also `checkboxes`; value is a
- * list), text (also `textarea`, which is multiline; placeholder, also `hint`), slider (also `range`). select, radio
+ * list), text (also `textarea`, which is multiline; placeholder, also `hint`), slider (also `range`), date (value
+ * YYYY-MM-DD) and time (value 24h HH:MM). select, radio
  * and checkbox take options, up to 60: text, or {value, label, note (also `description`)}. A slider takes min, max,
  * step, unit and ends [left word, right word].
  *   {type: "form", title: "Plan it", fields: [{id: "where", type: "dropdown", label: "Where", value: "Hills", options: ["Hills", "Beach"]}]}
@@ -108,6 +128,7 @@ function readField(item: any, here: Trail): FormField | null {
   const base: FieldBase = clean({ id, label: whole ? shortLabel(whole) : id, group, required: item.required === true });
   if (kind === "text") return readTextField(item, named, base);
   if (kind === "slider") return readSlider(item, base, here);
+  if (kind === "date" || kind === "time") return readDateTimeField(item, kind, base);
   const options = readOptions(firstList([item.options, item.choices]) ?? [], here);
   if (!options.length) return here.drop(`${kind} needs options`);
   const values = options.map((o) => o.value);
@@ -149,6 +170,14 @@ function readTextField(item: any, named: string, base: FieldBase): TextField {
   const multiline = item.multiline === true || named === "textarea";
   const value = firstText([item.value, item.default], TEXT_VALUE);
   return clean({ ...base, kind: "text" as const, placeholder, multiline, value });
+}
+
+/** A date or time field; a prefilled value that isn't YYYY-MM-DD (a real day) or HH:MM is left off, like an option
+ *  that isn't among the choices.  {kind: "date", value: "2027-01-05"} → value "2027-01-05"; "05/01/2027" → no value */
+function readDateTimeField(item: any, kind: "date" | "time", base: FieldBase): DateField | TimeField {
+  const given = firstText([item.value, item.default], 40);
+  const fits = given !== undefined && (kind === "date" ? validDateValue(given) : validTimeValue(given));
+  return clean({ ...base, kind, value: fits ? given : undefined });
 }
 
 /** A slider; null (with a note) when its min isn't below its max. Its value is kept in range and put on its step.

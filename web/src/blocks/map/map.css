@@ -1,0 +1,46 @@
+/* map: a card holding the Leaflet drawing. The map fills the card's width and takes the block's height (160-420).
+   Tiles follow the host theme: the tile pane is inverted and hue-rotated in dark mode, and the pins take the
+   shared tokens so they read on either. */
+.hb-map-canvas { position: relative; width: 100%; margin-top: 8px; border-radius: 12px; overflow: hidden; background: var(--hb-well); }
+.hb-map-canvas .leaflet-container, .hb-map-canvas.leaflet-container { background: var(--hb-well); font: inherit; }
+.hb-map-caption { margin-top: 6px; font-size: 12px; color: var(--hb-muted); }
+.dark .hb-map-canvas .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.92); }
+.hb-map-route { stroke: var(--hb-accent); fill: none; }
+.hb-map-pin-wrap { background: none; border: 0; }
+.hb-map-pin {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--hb-surface);
+  border-radius: 999px;
+  background: var(--hb-accent);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 2px 6px rgba(15, 20, 30, 0.3);
+}
+.hb-map-tooltip {
+  padding: 3px 8px;
+  border: 1px solid var(--hb-line);
+  border-radius: 8px;
+  background: var(--hb-surface);
+  box-shadow: var(--hb-shadow);
+  color: var(--hb-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.hb-map-tooltip::before { display: none; }
+.hb-map-canvas .leaflet-control-attribution {
+  background: color-mix(in srgb, var(--hb-surface) 82%, transparent);
+  color: var(--hb-muted);
+  font-size: 10px;
+}
+.hb-map-canvas .leaflet-control-attribution a { color: var(--hb-ink-2); }
+.hb-map-canvas .leaflet-bar a {
+  background: var(--hb-surface);
+  color: var(--hb-ink);
+  border-bottom-color: var(--hb-line);
+}
+.hb-map-canvas .leaflet-bar a:hover { background: var(--hb-well); }

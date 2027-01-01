@@ -85,6 +85,15 @@ function FieldView({ field, value, onChange }: { field: FormField; value: FormVa
       </label>
     );
   }
+  if (field.kind === "date" || field.kind === "time") {
+    const text = typeof value === "string" ? value : "";
+    return (
+      <label className="hb-form-field">
+        <span className="hb-form-label"><InlineText text={field.label} /></span>
+        <input type={field.kind} className="hb-input" value={text} onChange={(e) => onChange(e.target.value)} />
+      </label>
+    );
+  }
   if (field.kind === "select") {
     const chosen = field.options.find((o) => o.value === value);
     return (

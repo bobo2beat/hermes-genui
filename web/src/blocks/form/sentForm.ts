@@ -2,7 +2,7 @@
 // under the form's place in the board: {"1": {sent: true, values: {pace: "Packed", who: "Asha"}}}. So after a reload,
 // or on another device, the form shows as sent with the answers it sent, and can't be sent twice.
 // The saved values are only shown, never sent, and each is checked against the form before it is drawn.
-import { onStep, TEXT_VALUE, type FormBlock, type FormField } from "./read";
+import { onStep, TEXT_VALUE, validDateValue, validTimeValue, type FormBlock, type FormField } from "./read";
 import { startingValues, type FormValue, type FormValues } from "./formMessage";
 
 export type SentRecord = { sent: true; values: FormValues };
@@ -48,10 +48,16 @@ export function draftFits(saved: unknown, form: FormBlock): FormValues | null {
 
 /** A saved answer if it fits the field, else undefined.
  *  radio "Packed" with options Easy, Packed → "Packed";  radio "Mars" → undefined;  checkbox ["b", "a", "b"] with
- *  options a, b → ["a", "b"];  slider 99 (5-30) → 30;  text "Asha" → "Asha";  text of 600 characters → undefined */
+ *  options a, b → ["a", "b"];  slider 99 (5-30) → 30;  text "Asha" → "Asha";  text of 600 characters → undefined;
+ *  date "2027-01-05" → "2027-01-05", "2027-02-30" → undefined;  time "09:30" → "09:30", "25:00" → undefined */
 function fitting(field: FormField, value: unknown): FormValue | undefined {
   if (field.kind === "slider") return typeof value === "number" && isFinite(value) ? onStep(value, field.min, field.max, field.step) : undefined;
   if (field.kind === "text") return typeof value === "string" && value.length <= TEXT_VALUE ? value : undefined;
+  if (field.kind === "date" || field.kind === "time") {
+    if (value === null) return null;
+    if (typeof value !== "string") return undefined;
+    return field.kind === "date" ? (validDateValue(value) ? value : undefined) : (validTimeValue(value) ? value : undefined);
+  }
   const options = field.options.map((o) => o.value);
   if (field.kind === "checkbox") {
     if (!Array.isArray(value)) return undefined;

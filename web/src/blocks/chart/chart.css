@@ -65,6 +65,13 @@
 .hb-chart-draw { animation: hb-chart-draw 1.2s var(--hb-ease-out) forwards; }
 @keyframes hb-chart-draw { to { stroke-dashoffset: 0; } }
 
+/* Candlestick: a wick from low to high and a body from open to close, green above (close at or over open) and
+   red below. */
+.hb-candle-up { --hb-candle: var(--hb-good); }
+.hb-candle-down { --hb-candle: var(--hb-bad); }
+.hb-candle-wick { stroke: var(--hb-candle); stroke-width: 1.5; }
+.hb-candle-body { fill: var(--hb-candle); }
+
 /* The hover card (ChartTip) */
 .hb-tip {
   position: absolute;

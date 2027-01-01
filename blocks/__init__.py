@@ -29,21 +29,27 @@ from .atoms import (
 from .briefing import check_briefing, text_briefing
 from .calculator import check_calculator, text_calculator
 from .calendar import check_calendar, text_calendar
+from .carousel import check_carousel, text_carousel
 from .callout import check_callout, text_callout
 from .upnext import check_upnext, text_upnext
 from .weather import check_weather, text_weather
 from .chart import check_chart, text_chart
 from .checklist import check_checklist, text_checklist
+from .diagram import check_diagram, text_diagram
 from .flip import check_flip, text_flip
 from .flow import check_flow, text_flow
 from .form import check_form, text_form
 from .heatmap import check_heatmap, text_heatmap
 from .images import check_images, text_images
 from .include import check_include, text_include
+from .kanban import check_kanban, text_kanban
 from .kpis import check_kpis, check_stat, text_kpis, text_stat
 from .layers import check_layers, text_layers
 from .layout import check_container, check_tabs, text_container, text_tabs
 from .list import check_list, text_list
+from .map import check_map, text_map
+from .math import check_math, text_math
+from .media import check_media, text_media
 from .prepared import check_prepared, text_prepared
 from .progress import check_progress, text_progress
 from .simulate import check_simulate, text_simulate
@@ -74,6 +80,12 @@ TYPES = {
     "calendar": (check_calendar, text_calendar),
     "upnext": (check_upnext, text_upnext),
     "weather": (check_weather, text_weather),
+    "map": (check_map, text_map),
+    "media": (check_media, text_media),
+    "diagram": (check_diagram, text_diagram),
+    "kanban": (check_kanban, text_kanban),
+    "carousel": (check_carousel, text_carousel),
+    "math": (check_math, text_math),
     "calculator": (check_calculator, text_calculator),
     "simulate": (check_simulate, text_simulate),
     "form": (check_form, text_form),
